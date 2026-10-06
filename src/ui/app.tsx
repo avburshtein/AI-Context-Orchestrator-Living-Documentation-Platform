@@ -554,7 +554,8 @@ export function App() {
         className="flex min-h-0 flex-1 flex-col"
       >
       <div className="px-4 pt-3 lg:hidden">
-        <TabsList className="h-9 gap-0 rounded-full border-0 bg-[var(--md-sys-color-field-surface)] p-0">
+        {/* Трек — в обхват кнопок (w-fit), как у «Результат/История» (UI-Rules §12) */}
+        <TabsList className="h-9 w-fit gap-0 rounded-full border-0 bg-[var(--md-sys-color-field-surface)] p-0">
           <TabsTrigger value="input" className={mobileTriggerCls}>
             <span className={pillCls(mobileTab === 'input')}>Входные данные</span>
           </TabsTrigger>

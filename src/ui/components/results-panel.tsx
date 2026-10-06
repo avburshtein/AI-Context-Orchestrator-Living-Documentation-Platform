@@ -134,12 +134,14 @@ export function ResultsPanel({
         onValueChange={(v) => setTab(v as ResultTab)}
         className="flex min-h-0 flex-1 flex-col gap-4"
       >
-      {/* Заголовок — первой строкой, переключатель «Результат/История» вторым */}
+      {/* Заголовок — первой строкой, переключатель «Результат/История» вторым.
+          Трек — в обхват кнопок (w-fit): в flex-col-шапке мобильного иначе
+          растягивается на всю ширину, и пилюли «плавают» в пустом треке. */}
       <div className="flex min-h-8 flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <h2 className="text-title-xs font-semibold text-[var(--md-sys-color-on-surface)] lg:text-title-sm">
           2. Результаты
         </h2>
-        <TabsList className="h-9 gap-0 rounded-full border-0 bg-[var(--md-sys-color-field-surface)] p-0">
+        <TabsList className="h-9 w-fit gap-0 rounded-full border-0 bg-[var(--md-sys-color-field-surface)] p-0">
           <TabsTrigger
             value="result"
             className="h-9 rounded-full border-0 bg-transparent p-0 text-[var(--md-sys-color-on-surface-variant)] shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none"
