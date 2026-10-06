@@ -11,6 +11,21 @@ notes, an exported conversation) and get back a finished Markdown artifact that
 you don't have to rewrite by hand. LLM and Jira keys are entered by the user:
 the Worker is a transparent proxy and requires no server-side secrets.
 
+## Demo
+
+**[ai.orchestrator.ux42.studio](https://ai.orchestrator.ux42.studio)** — live right now.
+
+You can start in **guest mode** («Demo» button): the full UI and three
+prepared example artifacts, with no API key at all. To generate your own you
+need a Google Gemini or OpenAI-compatible provider key (Qwen, GLM, etc.) —
+it is entered locally and kept only in browser memory.
+
+| Desktop | Mobile |
+|---|---|
+| ![Two panels: input on the left, result on the right](Docs/Screenshot/desktop.png) | ![Mobile layout with tabs](Docs/Screenshot/mobile.png) |
+
+> Screenshots live in [`Docs/Screenshot/`](Docs/Screenshot/).
+
 ---
 
 ## What it does today
@@ -30,6 +45,42 @@ the Worker is a transparent proxy and requires no server-side secrets.
 **Limits:** input up to 100,000 characters (~25k tokens) — a guard against
 accidental giant inputs; above 30,000 characters the UI warns that generation
 will take longer (streaming removes the timeout risk).
+
+---
+
+## Why this is a case study, not "yet another AI chat"
+
+The task looks trivial ("paste text → get Markdown"), but the interesting
+decisions sit in non-obvious places:
+
+- **Streaming as a scenario-saver, not decoration.** On long inputs (up to 100k
+  chars) the Worker waited for the whole LLM response and Cloudflare returned
+  `524 A Timeout Occurred` — meaning the tool **did not work on its main
+  scenario**. Moving to SSE (first byte goes out immediately) removed the
+  timeout as a class, and Stop keeps the already-written part of the artifact.
+- **The prompt as a product, not "chats pasted into a prompt".** Generation
+  rests on evidence rules: every fact carries a marker (`✓` confirmed /
+  `◆` inferred / `?` needs verification), a "deployment counts only with all
+  three components" rule, a ban on inventing metrics, and "who — what —
+  with what — for what" attribution. Plus a 5-field bug format, Day Scope and
+  built-in auto-validation with a verdict right in the report.
+- **Jira sync is not "send text to a ticket".** Parsing tasks out of the
+  report, deduplicating against already-open tickets (create / bump priority /
+  add comment) and working around Atlassian's XSRF defence
+  (`X-Atlassian-Token: no-check` + neutral User-Agent) — without it Atlassian
+  replies "XSRF check failed", and from data-center IPs also 403 + CAPTCHA.
+- **"Extend" instead of regenerating.** A finished artifact can be fed a new
+  chunk of material — it is reassembled whole, but nothing accumulated is
+  lost. The whole generation history lives in IndexedDB (not localStorage:
+  dumps run to 100k chars).
+- **The design system as an artifact.** B/W palette on MD3 tokens, two themes,
+  glass buttons with an iridescent edge, flat fields — and, more importantly,
+  `Docs/Design-System.md` + `Docs/UI-Rules.md` with a UI review checklist.
+  That is what separates a finished product from a pile of components.
+- **Secure by default.** The Worker is a transparent proxy: user keys arrive in
+  the request body and are never stored. CORS is a domain allowlist, not `*` —
+  on Cloudflare's free plan that is the only honest way to stop the
+  infrastructure from being used as an anonymous relay.
 
 ---
 
@@ -349,6 +400,26 @@ Agents get context routers: [`.clinerules`](.clinerules) and
 
 ---
 
+## MVP limits
+
+Stated plainly so expectations match reality:
+
+- **Single user, own keys.** No teams, roles or shared workspaces. Everyone
+  brings their own LLM key (and Jira, if they want sync).
+- **Local history.** Artifacts live in IndexedDB of a specific browser.
+  Clearing site data wipes the history; there is no cross-device transfer.
+  Anything important gets exported to `.md` or Google Docs.
+- **No automated tests, no CI.** The gate is `npm run typecheck` (which also
+  catches syntax errors in JS modules that `tsc` cannot see) plus the UI
+  review checklist. This is a deliberate scope boundary, not a forgotten task.
+- **`src/relay/jira-relay.ts`** is not wired into the runtime (see "Known
+  caveats") — an experimental workaround for Atlassian egress blocking.
+- **Next up** — UX42-schema JSON export of a case, import into Case Study
+  Builder, search and tags in history, exporting the whole history. The work
+  order lives in [`Docs/MVP_ROADMAP.md`](Docs/MVP_ROADMAP.md).
+
+---
+
 ## Known caveats
 
 - **`src/relay/jira-relay.ts`** — a Next.js edge relay for Jira, conceived as a
@@ -361,7 +432,6 @@ Agents get context routers: [`.clinerules`](.clinerules) and
   parses such responses into readable messages; requests are sent with a neutral
   API User-Agent and `X-Atlassian-Token: no-check` (otherwise Atlassian replies
   with "XSRF check failed").
-- **License**: the repository has no `LICENSE` file. No public license is set.
 - **Artifacts and the input draft** live only in this browser: clearing site data
   wipes the history. Export what you need to `.md` or to Google Docs.
 
@@ -374,6 +444,13 @@ status live in [`Docs/MVP_ROADMAP.md`](Docs/MVP_ROADMAP.md). Before changing UI,
 read `Design-System.md` and `UI-Rules.md`; before committing, run the
 `UI-Rules.md` §13 checklist and `npm run typecheck`. Commits follow conventional
 commits (`feat`/`fix`/`docs`/`style`/…) with English messages.
+
+---
+
+## License
+
+[Apache License 2.0](LICENSE) — free to use, modify and republish, provided
+the copyright notice is kept.
 
 
 
