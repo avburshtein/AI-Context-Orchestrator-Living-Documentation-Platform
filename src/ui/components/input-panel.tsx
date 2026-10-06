@@ -101,13 +101,23 @@ export function InputPanel({
 
   return (
     <section className="flex h-full flex-col gap-4 p-4">
-      <div className="flex min-h-8 items-center justify-between">
-        <h2 className="text-title-sm font-semibold text-[var(--md-sys-color-on-surface)]">
+      {/* Заголовок — первой строкой, кнопки вторым рядом (на мобильном раздельно) */}
+      <div className="flex min-h-8 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <h2 className="text-title-xs font-semibold text-[var(--md-sys-color-on-surface)] lg:text-title-sm">
           1. Входные данные
         </h2>
         <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={onDemo} title="Демо-пример без API-ключа">
-            <Play className="h-3.5 w-3.5" /> Демо
+          {/* Демо на мобильном — иконка (текст прячем, но title/aria-label остаются) */}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onDemo}
+            title="Демо-пример без API-ключа"
+            aria-label="Демо-пример без API-ключа"
+            className="max-lg:w-9 max-lg:px-0"
+          >
+            <Play className="h-3.5 w-3.5" />
+            <span className="max-lg:hidden">Демо</span>
           </Button>
           {/* Поле модели: свободный ввод + наш дропдаун подсказок (вместо
               нативного datalist — браузерный шеврон не стилизуется) */}
@@ -291,14 +301,28 @@ export function InputPanel({
 
       {/* Actions */}
       <div className="flex items-center gap-2">
+        {/* Очистить: на десктопе — текстовая кнопка, на мобильном — круглая
+            иконка в контурной единорожьей рамке (см. .btn-shimmer-outline) */}
         <Button
           variant="ghost"
           size="sm"
           data-destructive
           onClick={onClear}
           disabled={!value || busy}
+          className="hidden lg:inline-flex"
         >
           <Trash2 className="h-4 w-4" /> Очистить
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="btn-shimmer-outline h-9 w-9 lg:hidden"
+          onClick={onClear}
+          disabled={!value || busy}
+          aria-label="Очистить входные данные"
+          title="Очистить входные данные"
+        >
+          <Trash2 className="h-4 w-4" />
         </Button>
         <div className="flex-1" />
         <Button variant="default" size="sm" onClick={() => onRun(mode)} disabled={busy}>

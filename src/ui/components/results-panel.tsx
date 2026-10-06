@@ -88,8 +88,9 @@ function artifactPreview(markdown: string): string {
 const cardCls =
   'rounded-md border border-[var(--md-sys-color-outline-variant)] bg-[var(--md-sys-color-surface)] p-4';
 
-/** Таб-пилюля заполняет трек целиком: активная — стеклянное secondary-стекло, неактивная — просто текст */
-function pillCls(isActive: boolean): string {
+/** Таб-пилюля заполняет трек целиком: активная — стеклянное secondary-стекло, неактивная — просто текст.
+ *  Экспортируется: тот же вид нужен переключателю блоков в app.tsx (мобильная раскладка). */
+export function pillCls(isActive: boolean): string {
   return cn(
     'inline-flex h-9 items-center rounded-full px-4 text-label-md font-medium transition-all',
     isActive
@@ -133,8 +134,9 @@ export function ResultsPanel({
         onValueChange={(v) => setTab(v as ResultTab)}
         className="flex min-h-0 flex-1 flex-col gap-4"
       >
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-        <h2 className="text-title-sm font-semibold text-[var(--md-sys-color-on-surface)]">
+      {/* Заголовок — первой строкой, переключатель «Результат/История» вторым */}
+      <div className="flex min-h-8 flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+        <h2 className="text-title-xs font-semibold text-[var(--md-sys-color-on-surface)] lg:text-title-sm">
           2. Результаты
         </h2>
         <TabsList className="h-9 gap-0 rounded-full border-0 bg-[var(--md-sys-color-field-surface)] p-0">

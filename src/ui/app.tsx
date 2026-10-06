@@ -2,20 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LogOut, Settings } from 'lucide-react';
 import { AuthOverlay } from '@/components/auth-overlay';
 import { InputPanel } from '@/components/input-panel';
-import { ResultsPanel, type ResultsView } from '@/components/results-panel';
+import { ResultsPanel, type ResultsView, pillCls } from '@/components/results-panel';
 import { SettingsDialog } from '@/components/settings-dialog';
 import { StatusBadge, useStatus } from '@/components/status-badge';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { api, streamReport } from '@/lib/api';
 import { deleteArtifact, getArtifact, saveArtifact, updateArtifact } from '@/lib/artifact-store';
 import { getWorkerUrl, loadCfg, loadDraft, saveCfg, saveDraft } from '@/lib/storage';
 import { noHanging } from '@/lib/typography';
-import { sleep } from '@/lib/utils';
+import { cn, sleep } from '@/lib/utils';
 import { SAMPLE_RAW_INPUT, SAMPLE_REPORT, SAMPLE_LEARNING_DIGEST, SAMPLE_CASE_DRAFT } from '@/demo-data';
 import { MAX_INPUT_CHARS, PROVIDER_NAMES } from '@/types';
 import type { Mode, SessionKeys, UserConfig } from '@/types';
+
+type MobileTab = 'input' | 'results';
 
 export function App() {
   // Ключи сессии живут только в памяти
@@ -41,6 +44,13 @@ export function App() {
   const [view, setView] = useState<ResultsView>({ kind: 'placeholder' });
   const { message, visible, show } = useStatus();
   const busy = view.kind === 'loading' || view.kind === 'streaming';
+  // Мобильная раскладка (< lg): блоки «Входные данные»/«Результаты» видны
+  // по очереди. При старте генерации сразу переключаем на «Результаты» —
+  // иначе пользователь смотрит в пустую вкладку, пока воркер думает.
+  const [mobileTab, setMobileTab] = useState<MobileTab>('input');
+  useEffect(() => {
+    if (busy) setMobileTab('results');
+  }, [busy]);
   // Стриминг: отмена (Stop) + накопленный частичный текст (сохраняем после Stop)
   const abortRef = useRef<AbortController | null>(null);
   const streamBufRef = useRef('');
@@ -466,8 +476,13 @@ export function App() {
   const iconBtnCls =
     'inline-flex h-10 w-10 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--md-sys-color-primary)] focus-visible:ring-offset-2 transition-all glass glass-shadow';
 
+  // Тот же вид, что у сегментированного переключателя «Результат/История»
+  // (UI-Rules §10) — держим в одном месте, чтобы вид не разъезжался
+  const mobileTriggerCls =
+    'h-9 rounded-full border-0 bg-transparent p-0 text-[var(--md-sys-color-on-surface-variant)] shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none';
+
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-dvh flex-col">
       <StatusBadge message={message} visible={visible} />
       <AuthOverlay
         open={authOpen}
@@ -486,8 +501,9 @@ export function App() {
         }}
       />
 
-      <header className="flex items-center justify-between border-b border-[var(--md-sys-color-outline-variant)] px-4 py-3.5">
-        <h1 className="text-headline-lg text-[var(--md-sys-color-on-surface)]">
+      {/* На мобильном заголовок — строкой выше, кнопки под ним */}
+      <header className="flex flex-col gap-2 border-b border-[var(--md-sys-color-outline-variant)] px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between">
+        <h1 className="text-headline-md text-[var(--md-sys-color-on-surface)] lg:text-headline-lg">
           AI Context Orchestrator
         </h1>
         <div className="flex items-center gap-2">
@@ -529,8 +545,27 @@ export function App() {
         </div>
       </header>
 
+      {/* Переключатель блоков — только на мобильном: на десктопе обе панели
+          видны рядом. Значение мобильной вкладки управляет видимостью карточек
+          через max-lg:hidden, чтобы не дублировать панели и не терять их state. */}
+      <Tabs
+        value={mobileTab}
+        onValueChange={(v) => setMobileTab(v as MobileTab)}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+      <div className="px-4 pt-3 lg:hidden">
+        <TabsList className="h-9 gap-0 rounded-full border-0 bg-[var(--md-sys-color-field-surface)] p-0">
+          <TabsTrigger value="input" className={mobileTriggerCls}>
+            <span className={pillCls(mobileTab === 'input')}>Входные данные</span>
+          </TabsTrigger>
+          <TabsTrigger value="results" className={mobileTriggerCls}>
+            <span className={pillCls(mobileTab === 'results')}>Результаты</span>
+          </TabsTrigger>
+        </TabsList>
+      </div>
+
       <main className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-2">
-        <Card className="h-full min-h-0 overflow-hidden">
+        <Card className={cn('h-full min-h-0 overflow-hidden', mobileTab === 'results' && 'max-lg:hidden')}>
           <InputPanel
             value={input}
             onChange={setInput}
@@ -549,7 +584,7 @@ export function App() {
             busy={busy}
           />
         </Card>
-        <Card className="h-full min-h-0 overflow-hidden">
+        <Card className={cn('h-full min-h-0 overflow-hidden', mobileTab === 'input' && 'max-lg:hidden')}>
           <ResultsPanel
             view={view}
             onConvert={handleConvert}
@@ -563,6 +598,7 @@ export function App() {
           />
         </Card>
       </main>
+      </Tabs>
     </div>
   );
 }
